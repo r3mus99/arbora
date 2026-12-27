@@ -1,1 +1,0 @@
-- **Arbora can be installed as an offline app (PWA) and open shared .ged files.** Adding Arbora to the home screen installs it with icons and an offline Service Worker so the last opened tree works without internet; Android Share Target and OS File Handling let you open a `.ged` file directly in Arbora.
