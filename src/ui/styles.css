@@ -146,7 +146,7 @@ footer a { color: var(--accent); }
 /* a reference to a person in the detail is styled like a line of the list */
 /* the name of a person in the detail: bold and in the text colour like in the tree, underlined on hover */
 .detail .person-ref { color: var(--text); }
-.detail button.link.person { color: inherit; font-size: inherit; font-weight: 400; text-decoration: none; }
+.detail button.link.person { color: inherit; font-size: inherit; font-weight: 400; text-decoration: none; text-align: left; }
 .detail button.link.person .ancestor { font-weight: 700; }
 .detail button.link.person:hover { text-decoration: underline; }
 .detail .s-birt { color: var(--c-birth); }
@@ -306,6 +306,47 @@ footer a { color: var(--accent); }
 .detail li { padding: 1px 0; }
 .detail ul.kids { padding-left: 10px; border-left: 2px solid var(--accent-soft); }
 .detail .muted { color: var(--muted); }
+/* glance header under lifespan: visible ancestor relation badge and compact count chips */
+.detail-rel { display: inline-flex; align-items: center; margin: 4px 0 2px; padding: 2px 8px; border-radius: var(--radius-pill);
+              background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+.glance { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
+.glance-chip { min-height: var(--ctl-h-sm); padding: 0 9px; border: 1px solid var(--border); border-radius: var(--radius-pill);
+               background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 400; gap: 4px; }
+.glance-chip strong { color: var(--text); font-weight: 600; }
+.glance-chip:hover, .glance-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.glance-chip:hover strong, .glance-chip.on strong { color: var(--accent); }
+.glance-sex { display: inline-flex; gap: 4px; margin-left: 2px; font-weight: 600; }
+.detail .icon-sm { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+.detail .chev { transition: transform var(--motion) ease-out; color: var(--muted); }
+.detail .chev.open { transform: rotate(180deg); }
+/* marriages & children card and siblings footer inside parents card */
+.section.family .sec-head { grid-template-columns: var(--d-col) 1fr auto; }
+.section.family .sec-extra { justify-self: end; margin-left: 0; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fam-group + .fam-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.fam-head { display: grid; grid-template-columns: var(--d-col) minmax(0, 1fr) auto; column-gap: var(--d-gap); align-items: start; }
+.fam-head .row-icon { color: var(--c-marr); }
+.fam-spouse { min-width: 0; }
+.fam-spouse button.link.person { font-weight: 600; text-align: left; }
+.fam-count { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-pill);
+             background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+             display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.fam-meta { margin: 2px 0 0 calc(var(--d-col) + var(--d-gap)); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fam-meta .place { font-style: italic; }
+.detail ul.fam-kids { margin-top: 6px; display: grid; gap: 4px; }
+.detail li.fam-kid { margin-left: calc(var(--d-col) / 2 - 1px); padding: 3px 0 3px calc(var(--d-col) / 2 - 1px + var(--d-gap));
+                     border-left: 2px solid var(--border); min-width: 0; }
+.detail li.fam-kid-M { border-left-color: var(--sex-M); }
+.detail li.fam-kid-F { border-left-color: var(--sex-F); }
+.fam-kid-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1px 8px; min-width: 0; }
+.fam-kid-name { min-width: 0; }
+.fam-kid-name button.link.person { text-align: left; }
+.fam-kid-meta { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.fam-sibs { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.fam-sibs.bare { margin-top: 0; padding-top: 0; border-top: 0; }
+.sibs-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: var(--ctl-h-sm);
+               padding: 0 2px 0 calc(var(--d-col) + var(--d-gap)); border: 0; border-radius: var(--radius); background: none;
+               color: var(--muted); font-size: 12px; font-weight: 600; }
+.sibs-toggle:hover { color: var(--accent); background: var(--accent-soft); }
 .icon-btn { padding: 5px; border-radius: var(--radius); }
 
 main.loaded { max-width: 1800px; }

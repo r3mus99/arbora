@@ -1,0 +1,1 @@
+- **Person detail separates Marriages and children from the timeline.** A glance bar under the lifespan shows the ancestor relation to the home person and counts of marriages, children (by sex) and siblings; siblings appear in a collapsible footer inside the Parents card, marriages with their children have their own card, and the timeline keeps only the person's own life events.

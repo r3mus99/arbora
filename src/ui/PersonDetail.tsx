@@ -1,8 +1,8 @@
 import {
-  Baby, Briefcase, Church, Cross, Droplets, Flower2, Handshake, History, Heart, HeartCrack, Home, Pencil,
+  Baby, Briefcase, ChevronDown, Church, Cross, Droplets, Flower2, Handshake, HeartHandshake, History, Heart, HeartCrack, Home, Pencil,
   StickyNote, Users, type LucideIcon,
 } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { applyEventLine, applyEventNode, applyFamily, applyPerson, dateInput, familyFields, parseDate, personFields, type EventFields, type PersonFields, type Suggestions } from "../core/edit";
 import { associationsOf, type Association } from "../core/associations";
 import { recordInfo } from "../core/info";
@@ -68,6 +68,9 @@ const besideDate = (e: TimelineItem) => e.kind === "residence" && !!e.detail;
 
 /** Facts and close family of one person, with their life as a timeline; relatives are links. */
 export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, labels, onFocus, onChange, suggest, onEdit, onSource, onBack, onForward, t }: Props) {
+  const [siblingsOpen, setSiblingsOpen] = useState(false);
+  const parentsRef = useRef<HTMLElement>(null);
+  const familyRef = useRef<HTMLElement>(null);
   const p = data.people[id];
   const homeAncestors = useMemo(() => ancestry(data, homeId), [data, homeId]);
   const ancestorTitle = (personId: string) => {
@@ -186,6 +189,7 @@ export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, 
     </span>;
   };
 
+  const birthDate = f ? f.birth.date : p.birth?.date || "";
   const birthFam = p.famc.length ? data.families[p.famc[0]] : null;
   /** a spouse of the parents' marriage: given name and age on the wedding day, when known */
   const spouseAtWedding = (x: string | null | undefined) => {
@@ -199,19 +203,58 @@ export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, 
     </span>;
   };
   const parents = birthFam ? [birthFam.husb, birthFam.wife].filter((x): x is string => !!x) : [];
-  const life = timeline(data, id, f, record, lookup);
+  const siblings = birthFam ? birthFam.children.filter((cid) => cid !== id && cid in data.people) : [];
+  const families = p.fams
+    .map((fid) => {
+      const fam = data.families[fid];
+      if (!fam) return null;
+      const spouseId = fam.husb === id ? fam.wife : fam.husb;
+      const spouse = spouseId && spouseId in data.people ? spouseId : null;
+      const kids = fam.children.filter((cid) => cid in data.people);
+      return { id: fid, fam, spouse, kids };
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x);
+  const allKids = families.flatMap((x) => x.kids);
+  const totalKids = allKids.length;
+  const sons = allKids.filter((cid) => data.people[cid]?.sex === "M").length;
+  const daughters = allKids.filter((cid) => data.people[cid]?.sex === "F").length;
+  const selfRelation = homeId && homeId !== id ? ancestorTitle(id) : undefined;
+  const ownLife = timeline(data, id, f, record, lookup).filter((e) => e.kind !== "child");
   // the tag of the person's own line, or the marriage family, that a timeline item shows
   const EVENT_TAG: Partial<Record<TimelineKind, string>> = { birth: "BIRT", christening: "CHR", death: "DEAT", burial: "BURI" };
-  const extras = (kind: TimelineKind, key: string, node?: GedNode, other?: string | null) => {
+  const extras = (kind: TimelineKind, key: string, node?: GedNode) => {
     if (node) return annotations(node, lookup);
     if (kind === "marriage") { const fam = lookup(key); return fam ? marriageAnnotations(fam, lookup) : null; }
-    // a child's line shows the sources of the child's christening and birth
-    if (kind === "child") {
-      const kid = other ? lookup(other) : undefined;
-      return kid ? { sources: mergeAnnotations(eventAnnotations(kid, "CHR", lookup), eventAnnotations(kid, "BIRT", lookup)).sources, notes: [] } : null;
-    }
     const tag = EVENT_TAG[kind];
     return record && tag ? eventAnnotations(record, tag, lookup) : null;
+  };
+  /** a child's birth and christening sources, shown on the child row in the Marriages and children card */
+  const childSources = (cid: string) => {
+    const kid = lookup(cid);
+    if (!kid) return null;
+    const sources = mergeAnnotations(eventAnnotations(kid, "CHR", lookup), eventAnnotations(kid, "BIRT", lookup)).sources;
+    return sources.length > 0 ? { sources, notes: [] } : null;
+  };
+  /** compact person row used for children and siblings: sex accent bar, name link, birth/death marks and optional parent age */
+  const relativeRow = (pid: string, showParentAge: boolean) => {
+    const q = data.people[pid];
+    if (!q) return null;
+    const bDate = q.birth?.date || "";
+    const dDate = q.death ? q.death.date : null;
+    const parentAge = showParentAge && birthDate && bDate ? ageBetween(birthDate, bDate) : null;
+    const src = showParentAge ? childSources(pid) : null;
+    const sexCls = q.sex === "M" || q.sex === "F" ? `fam-kid-${q.sex}` : "fam-kid-U";
+    return <li key={pid} className={`fam-kid ${sexCls}`}>
+      <div className="fam-kid-row">
+        <span className="fam-kid-name">{link(pid, false)}</span>
+        <span className="fam-kid-meta">
+          <span>{eventMark("birt", labels, lang).trim()} {bDate ? dated(bDate) : <span className="muted">?</span>}</span>
+          {dDate !== null && <span className="muted"> {eventMark("deat", labels, lang).trim()} {dDate ? dated(dDate) : "?"}</span>}
+          {parentAge !== null && <span className="muted"> · {fmt(t("ageAt"), { n: formatAge(parentAge, TEXTS[lang].ageUnits) })}</span>}
+        </span>
+      </div>
+      {src && <EventSources a={src} onSource={onSource} t={t} />}
+    </li>;
   };
   const label = (kind: TimelineKind, dated: boolean, other: string | null, tag = "") => {
     const sex = other ? data.people[other]?.sex : "";
@@ -226,6 +269,7 @@ export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, 
       case "death": return dated ? t("thDeath") : t(p.sex === "M" ? "deceasedM" : p.sex === "F" ? "deceasedF" : "deceased");
     }
   };
+  const scrollTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
   return (
     <aside className="detail" aria-live="polite">
@@ -257,6 +301,29 @@ export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, 
             onCommit={(given, surname) => change({ aliases: f.aliases.map((x) => (x === a ? { ...x, given, surname } : x)) })}>{text}</InlineName>
             : text}</div>;
         })}</div>}
+      {selfRelation && <div className="detail-rel" title={ancestorTooltip(id)}>{selfRelation}</div>}
+      {(families.length > 0 || totalKids > 0 || siblings.length > 0) && <div className="glance">
+        {families.length > 0 && <button type="button" className="glance-chip" onClick={() => scrollTo(familyRef.current)}>
+          {t("spouses")}: <strong>{families.length}</strong>
+        </button>}
+        {totalKids > 0 && <button type="button" className="glance-chip" onClick={() => scrollTo(familyRef.current)}>
+          {t("children")}: <strong>{totalKids}</strong>
+          {(sons > 0 || daughters > 0) && <span className="glance-sex">
+            {sons > 0 && <span className="sex-M">{sons}♂</span>}
+            {daughters > 0 && <span className="sex-F">{daughters}♀</span>}
+          </span>}
+        </button>}
+        {siblings.length > 0 && <button type="button" className={`glance-chip${siblingsOpen ? " on" : ""}`}
+          aria-expanded={parents.length > 0 ? siblingsOpen : true}
+          onClick={() => {
+            const next = !siblingsOpen;
+            setSiblingsOpen(next);
+            if (next) scrollTo(parentsRef.current);
+          }}>
+          {t("siblings")}: <strong>{siblings.length}</strong>
+          {parents.length > 0 && <ChevronDown className={`icon-sm chev${siblingsOpen ? " open" : ""}`} aria-hidden="true" />}
+        </button>}
+      </div>}
       <div className="facts">
         {(() => {
           const names = record ? nameDetails(record) : null;
@@ -266,46 +333,78 @@ export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, 
             {names.others.map((n, i) => <div key={`o${i}`}><span>{t("otherName")}{n.type ? ` (${n.type})` : ""}:</span> {n.name}</div>)}
           </div>;
         })()}
-        {parents.length > 0 && <Section icon={Users} title={t("parents")} rows className="timeline">
-          {/* a small timeline: the parent born first, the other parent, the wedding last */}
-          {[...parents].sort((x, y) => {
-            const key = (pid: string) => { const d = dateParts(data.people[pid]?.birth?.date); return d ? d.y * 10000 + d.m * 100 + d.d : Infinity; };
-            return key(x) === key(y) ? 0 : key(x) < key(y) ? -1 : 1;
-          }).map((pid) => {
-            const q = data.people[pid];
-            return <Row key={pid} icon={Baby} tone={q?.sex ? `tl-birth tl-sex-${q.sex}` : "tl-birth"}>
+        {(parents.length > 0 || siblings.length > 0) && <Section sectionRef={parentsRef} icon={Users}
+          title={parents.length > 0 ? t("parents") : t("siblings")} rows className={parents.length > 0 ? "timeline" : "family"}
+          footer={siblings.length > 0 ? <div className={parents.length > 0 ? "fam-sibs" : "fam-sibs bare"}>
+            {parents.length > 0 && <button type="button" className="sibs-toggle" aria-expanded={siblingsOpen}
+              onClick={() => setSiblingsOpen((v) => !v)}>
+              <span>{t("siblings")} ({siblings.length})</span>
+              <ChevronDown className={`icon-sm chev${siblingsOpen ? " open" : ""}`} aria-hidden="true" />
+            </button>}
+            {(parents.length === 0 || siblingsOpen) && <ul className="fam-kids">
+              {siblings.map((sid) => relativeRow(sid, false))}
+            </ul>}
+          </div> : undefined}>
+          {parents.length > 0 ? <>
+            {/* a small timeline: the parent born first, the other parent, the wedding last */}
+            {[...parents].sort((x, y) => {
+              const key = (pid: string) => { const d = dateParts(data.people[pid]?.birth?.date); return d ? d.y * 10000 + d.m * 100 + d.d : Infinity; };
+              return key(x) === key(y) ? 0 : key(x) < key(y) ? -1 : 1;
+            }).map((pid) => {
+              const q = data.people[pid];
+              return <Row key={pid} icon={Baby} tone={q?.sex ? `tl-birth tl-sex-${q.sex}` : "tl-birth"}>
+                <div className="tl-date">
+                  {q?.birth?.date && <span>{dated(q.birth.date)} · </span>}{link(pid, false)}</div>
+                <div className="tl-what">{t(pid === birthFam?.husb ? "birthGroom" : "birthBride")}
+                  {q?.birth?.place && <span> · {municipality(q.birth.place)}</span>}</div>
+              </Row>;
+            })}
+            {birthFam?.marriage && (birthFam.marriage.date || birthFam.marriage.place) && <Row icon={Heart} tone="tl-marriage">
               <div className="tl-date">
-                {q?.birth?.date && <span>{dated(q.birth.date)} · </span>}{link(pid, false)}</div>
-              <div className="tl-what">{t(pid === birthFam?.husb ? "birthGroom" : "birthBride")}
-                {q?.birth?.place && <span> · {municipality(q.birth.place)}</span>}</div>
-            </Row>;
-          })}
-          {birthFam?.marriage && (birthFam.marriage.date || birthFam.marriage.place) && <Row icon={Heart} tone="tl-marriage">
-            <div className="tl-date">
-              {birthFam.marriage.date && <span>{dated(birthFam.marriage.date)} · </span>}
-              {spouseAtWedding(birthFam.husb)}
-              {birthFam.husb && birthFam.wife && " & "}
-              {spouseAtWedding(birthFam.wife)}</div>
-            <div className="tl-what">{t("marriage")}
-              {birthFam.marriage.place && <span> · {municipality(birthFam.marriage.place)}</span>}</div>
-          </Row>}
+                {birthFam.marriage.date && <span>{dated(birthFam.marriage.date)} · </span>}
+                {spouseAtWedding(birthFam.husb)}
+                {birthFam.husb && birthFam.wife && " & "}
+                {spouseAtWedding(birthFam.wife)}</div>
+              <div className="tl-what">{t("marriage")}
+                {birthFam.marriage.place && <span> · {municipality(birthFam.marriage.place)}</span>}</div>
+            </Row>}
+          </> : undefined}
         </Section>}
-        {life.length > 0 && <Section icon={History} title={t("timeline")} rows className="timeline">
-          {life.map((e) => {
+        {families.length > 0 && <Section sectionRef={familyRef} icon={HeartHandshake} title={totalKids > 0 ? t("familyTitle") : t("spouses")}
+          extra={families.length > 1 && totalKids > 0 ? String(totalKids) : undefined} rows className="family">
+          {families.map(({ id: fid, fam, spouse, kids }) => {
+            const MarrIcon = fam.divorced ? HeartCrack : Heart;
+            const mDate = fam.marriage?.date || "";
+            const mPlace = fam.marriage?.place ? municipality(fam.marriage.place) : "";
+            return <div key={fid} className="fam-group">
+              <div className="fam-head">
+                <span className="row-icon"><MarrIcon className="icon" aria-hidden="true" /></span>
+                <span className="fam-spouse">{spouse ? link(spouse, false) : <span className="muted">{t("spouseUnknown")}</span>}</span>
+                {kids.length > 0 && <span className="fam-count" title={`${t("children")}: ${kids.length}`}>{kids.length}</span>}
+              </div>
+              {(mDate || mPlace || fam.divorced) && <div className="fam-meta">
+                {mDate && <span>{dated(mDate)}</span>}
+                {mPlace && <span className="place">{mDate ? " · " : ""}{mPlace}</span>}
+                {fam.divorced && <span>{(mDate || mPlace) ? " · " : ""}{TEXTS[lang].divorced}</span>}
+              </div>}
+              {kids.length > 0 && <ul className="fam-kids">
+                {kids.map((cid) => relativeRow(cid, true))}
+              </ul>}
+            </div>;
+          })}
+        </Section>}
+        {ownLife.length > 0 && <Section icon={History} title={t("timeline")} rows className="timeline">
+          {ownLife.map((e) => {
             const Icon = e.tag === "DIV" ? HeartCrack : ICONS[e.kind];
-            const found = extras(e.kind, e.key, e.node, e.other);
+            const found = extras(e.kind, e.key, e.node);
             const src = found && found.sources.length > 0 ? found : null;
-            const childSex = e.kind === "child" && e.other ? data.people[e.other]?.sex : "";
-            return <Row key={e.key} icon={Icon} tone={`tl-${e.kind}${childSex ? ` tl-sex-${childSex}` : ""}`}>
+            return <Row key={e.key} icon={Icon} tone={`tl-${e.kind}`}>
               <div className={`tl-body${src ? " has-src" : ""}`}>
                 {/* Line 1: when and who/where; line 2: what happened, age and extras. */}
                 {e.date || e.other || e.place || besideDate(e) ? <div className="tl-date">
                   {e.other ? <>
-                    {/* a line with a person: the dates on the first line, always the name on the second */}
-                    <div>{e.kind === "child" ? <>
-                      <span>{eventMark("birt", labels, lang).trim()} {e.date ? dated(e.date) : <span className="muted">?</span>}</span>
-                      {e.childDeath !== null && e.childDeath !== undefined && <span className="muted"> {eventMark("deat", labels, lang).trim()} {e.childDeath ? dated(e.childDeath) : "?"}</span>}
-                    </> : e.date ? <span>{editable(e) ? dateField(e) : dated(e.date)}</span> : <span className="muted">?</span>}</div>
+                    {/* a line with a person: the date on the first line, the name on the second */}
+                    <div>{e.date ? <span>{editable(e) ? dateField(e) : dated(e.date)}</span> : <span className="muted">?</span>}</div>
                     <div className="tl-kid">{link(e.other, false)}</div>
                   </> : <>
                     {e.date && <span>{editable(e) ? dateField(e) : dated(e.date)}</span>}
@@ -318,7 +417,6 @@ export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, 
                   {e.age !== null && <span> · {fmt(t("ageAt"), { n: formatAge(e.age, TEXTS[lang].ageUnits) })}</span>}
                   {e.detail && !besideDate(e) && <> · {e.detail}</>}
                   {e.divorced && <span className="muted"> · {TEXTS[lang].divorced}</span>}
-                  {!!e.childCount && <span> · {t("children")}: {e.childCount}</span>}
                 </div>
                 {e.details && <div className="tl-details">{e.details.map((d) => {
                   const line = live && d.key === "cause" ? eventLine(e) : null;
