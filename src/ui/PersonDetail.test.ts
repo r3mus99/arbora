@@ -36,7 +36,7 @@ const GED = `0 HEAD
 `;
 
 describe("person detail timeline", () => {
-  test("shows the spouse and child on the date line, with event type and age below", () => {
+  test("shows marriage on the timeline and children grouped in the Marriages and children card", () => {
     const records = parseGedcom(GED);
     const data = readRecords(records);
     const recordOf = (xref: string) => records.find((r) => r.xref === xref);
@@ -47,12 +47,12 @@ describe("person detail timeline", () => {
       t: (key: StringKey) => STRINGS.en[key] ?? key,
     }));
 
-    expect(html).toContain(
-      'class="tl-date"><div><span>1918</span></div><div class="tl-kid"><span class="person-ref"><button class="link person" type="button">Bob Sample</button></span></div></div><div class="tl-what">Marriage<span> · at 18 y.</span><span> · Children: 1</span></div>',
-    );
-    expect(html).toContain(
-      'class="tl-date"><div><span>* 1920</span></div><div class="tl-kid"><span class="person-ref"><button class="link person" type="button">Child Sample</button></span></div></div><div class="tl-what">Child born<span> · at 20 y.</span></div>',
-    );
+    expect(html).toContain('class="glance-chip">Marriages: <strong>1</strong></button>');
+    expect(html).toContain('class="glance-chip">Children: <strong>1</strong></button>');
+    expect(html).toContain('class="tl-date"><div><span>1918</span></div><div class="tl-kid"><span class="person-ref"><button class="link person" type="button">Bob Sample</button></span></div></div><div class="tl-what">Marriage<span> · at 18 y.</span></div>');
+    expect(html).not.toContain("tl-child");
+    expect(html).toContain("Marriages and children");
+    expect(html).toContain('<span class="fam-kid-name"><span class="person-ref"><button class="link person" type="button">Child Sample</button></span></span><span class="fam-kid-meta"><span>* 1920</span><span class="muted"> · at 20 y.</span></span>');
   });
 
   test("parents: birth rows show date and name, then role and place; the wedding shows both spouses with ages", () => {
@@ -68,6 +68,27 @@ describe("person detail timeline", () => {
     expect(html).toContain('<div class="tl-what">Mother<span> · Brno</span></div>');
     expect(html).toContain('<div class="tl-what">Father</div>');
     expect(html).toContain("Bob (16y)</button></span> &amp; <span class=\"person-ref\"><button class=\"link person\" type=\"button\">Alice (18y)</button>");
+  });
+
+  test("siblings are counted in the glance bar and listed in the Parents section", () => {
+    const withSibling = GED.replace("1 CHIL @I3@\n", "1 CHIL @I3@\n1 CHIL @I4@\n").replace("0 TRLR", "0 @I4@ INDI\n1 NAME Sib /Sample/\n1 SEX M\n1 BIRT\n2 DATE 1922\n1 FAMC @F1@\n0 TRLR");
+    const records = parseGedcom(withSibling);
+    const data = readRecords(records);
+    const html = renderToStaticMarkup(createElement(PersonDetail, {
+      data, id: "@I3@", lookup: (x: string) => records.find((r) => r.xref === x), inbound: [],
+      homeId: null, lang: "en", labels: "symbols" as const, onFocus: () => {}, onChange: () => {},
+      suggest: suggestions(records), onEdit: () => {}, onSource: () => {},
+      t: (key: StringKey) => STRINGS.en[key] ?? key,
+    }));
+    expect(html).toContain("Siblings: <strong>1</strong>");
+    expect(html).toContain("<span>Siblings (1)</span>");
+    const parentHtml = renderToStaticMarkup(createElement(PersonDetail, {
+      data, id: "@I1@", lookup: (x: string) => records.find((r) => r.xref === x), inbound: [],
+      homeId: null, lang: "en", labels: "symbols" as const, onFocus: () => {}, onChange: () => {},
+      suggest: suggestions(records), onEdit: () => {}, onSource: () => {},
+      t: (key: StringKey) => STRINGS.en[key] ?? key,
+    }));
+    expect(parentHtml).toContain('class="sex-M">1♂</span>');
   });
 
   test("the years are followed by the age at death, with ~ when a date is uncertain; no ID is shown", () => {
@@ -92,7 +113,7 @@ describe("person detail timeline", () => {
     expect(aka).not.toContain("aka Ally");
   });
 
-  test("only direct ancestors of the home person are bold in the timeline", () => {
+  test("only direct ancestors of the home person are bold, and the open ancestor shows a relation badge", () => {
     const records = parseGedcom(GED);
     const data = readRecords(records);
     const html = renderToStaticMarkup(createElement(PersonDetail, {
@@ -101,6 +122,8 @@ describe("person detail timeline", () => {
       suggest: suggestions(records), onEdit: () => {}, onSource: () => {},
       t: (key: StringKey) => STRINGS.en[key] ?? key,
     }));
+    expect(html).toContain('class="detail-rel"');
+    expect(html).toContain('>Mother</div>');
     expect(html).toContain('class="ancestor"');
     expect(html).toMatch(/title="Father(?:&#10;|\n)→ Bob Sample \(1902\)(?:&#10;|\n)→ Child Sample \(1920\)"/);
     expect(html).not.toContain("ancestor-relation");
@@ -207,7 +230,7 @@ describe("person detail timeline", () => {
   });
 });
 
-describe("children on the timeline", () => {
+describe("children in the Marriages and children card", () => {
   const render = (childLines: string, labels: "symbols" | "abbr" = "symbols") => {
     const records = parseGedcom(GED.replace("1 BIRT\n2 DATE 1920\n", `1 BIRT\n2 DATE 1920\n${childLines}`));
     const data = readRecords(records);
@@ -225,9 +248,7 @@ describe("children on the timeline", () => {
     expect(render("1 DEAT\n2 PLAC Brno\n")).toContain('<span class="muted"> † ?</span>');
     expect(render("")).not.toContain("†");
   });
-  test("the name is always on the second line, also when the child has no dates", () => {
-    const html = render("").replace("DATE 1920", "");
-    expect(html).toContain('<div class="tl-kid">');
+  test("a child without dates shows a muted question mark beside the birth mark", () => {
     const records = parseGedcom(GED.replace("1 BIRT\n2 DATE 1920\n", ""));
     const data = readRecords(records);
     const bare = renderToStaticMarkup(createElement(PersonDetail, {
@@ -236,7 +257,8 @@ describe("children on the timeline", () => {
       suggest: suggestions(records), onEdit: () => {}, onSource: () => {},
       t: (key: StringKey) => STRINGS.en[key] ?? key,
     }));
-    expect(bare).toContain('<div><span>* <span class="muted">?</span></span></div><div class="tl-kid">');
+    expect(bare).toContain('<span>* <span class="muted">?</span></span>');
+    expect(bare).toContain('class="fam-kid-name"');
   });
   test("the marks follow the abbreviations setting", () => {
     expect(render("1 DEAT\n2 DATE 1925\n", "abbr")).toContain('<span>b. 1920</span><span class="muted"> d. 1925</span>');

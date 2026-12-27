@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 /*
  * The building blocks of the person detail. Every block of the detail is a Section and every line with an
@@ -19,6 +19,9 @@ interface SectionProps {
   /** the content is made of Rows (with their own icons) instead of plain text */
   rows?: boolean;
   className?: string;
+  sectionRef?: Ref<HTMLElement>;
+  /** optional block rendered below the main rows/body (outside the timeline vertical line) */
+  footer?: ReactNode;
   children?: ReactNode;
 }
 
@@ -31,10 +34,11 @@ export function SectionHead({ icon: Icon, title, extra }: Pick<SectionProps, "ic
   </>;
 }
 
-export function Section({ icon, title, extra, rows, className, children }: SectionProps) {
-  return <section className={`section${className ? ` ${className}` : ""}`}>
+export function Section({ icon, title, extra, rows, className, sectionRef, footer, children }: SectionProps) {
+  return <section ref={sectionRef} className={`section${className ? ` ${className}` : ""}`}>
     <h4 className="sec-head"><SectionHead icon={icon} title={title} extra={extra} /></h4>
-    <div className={rows ? "sec-rows" : "sec-body"}>{children}</div>
+    {children && <div className={rows ? "sec-rows" : "sec-body"}>{children}</div>}
+    {footer}
   </section>;
 }
 
