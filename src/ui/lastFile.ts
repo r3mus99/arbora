@@ -4,6 +4,7 @@ const DB = "arbora";
 const STORE = "files";
 const KEY = "last";
 const LOG = "log";
+const SHARED = "shared";
 
 /** What is kept: the file name (null for the sample) and the file's bytes as they were opened. */
 export interface LastFile { name: string | null; bytes: ArrayBuffer }
@@ -61,6 +62,18 @@ export async function recallFile(): Promise<LastFile | null> {
 
 export async function forgetFile(): Promise<void> {
   try { await run("readwrite", (s) => { s.delete(LOG); return s.delete(KEY); }); } catch { /* nothing to forget */ }
+}
+
+/** Reads and removes a .ged file handed over by the Web Share Target Service Worker, if any. */
+export async function consumeSharedFile(): Promise<LastFile | null> {
+  try {
+    const f = await run<LastFile | undefined>("readwrite", (s) => {
+      const req = s.get(SHARED);
+      s.delete(SHARED);
+      return req;
+    });
+    return f && f.bytes instanceof ArrayBuffer && (f.name === null || typeof f.name === "string") ? f : null;
+  } catch { return null; }
 }
 
 /** Keeps the edit log beside the remembered file; storage may be blocked, then it is simply lost. */
