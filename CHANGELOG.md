@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.135.0 – 2026-12-27
+
+- **Mobile mini-tree, read-only browsing and People list filters.** On phones and small tablets a new Tree tab shows a tap-to-navigate 3-generation card tree (parents, active person with counts and spouses, children with grandchild counts), browsing starts in read-only mode with a Read / Edit toggle in the top bar, and inactive Undo / Redo buttons stay hidden until edits are made. The People list gains All, Favourites, Recent and Home quick filter chips on both desktop and mobile.
+
 ## 2.134.0 – 2026-12-27
 
 - **Person detail separates Marriages and children from the timeline.** A glance bar under the lifespan shows the ancestor relation to the home person and counts of marriages, children (by sex) and siblings; siblings appear in a collapsible footer inside the Parents card, marriages with their children have their own card, and the timeline keeps only the person's own life events.
