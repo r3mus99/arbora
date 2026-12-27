@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.134.0 – 2026-12-27
+
+- **Person detail separates Marriages and children from the timeline.** A glance bar under the lifespan shows the ancestor relation to the home person and counts of marriages, children (by sex) and siblings; siblings appear in a collapsible footer inside the Parents card, marriages with their children have their own card, and the timeline keeps only the person's own life events.
+
 ## 2.133.1 – 2026-11-06
 
 - **The ancestors poster says how many generations it really shows.** When the tree ends earlier than the generations setting (or "All" is chosen), the poster's statistics line and the file name (`..._4g.svg`) now give the real number instead of the number asked for.
