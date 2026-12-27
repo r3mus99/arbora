@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { inboundAssociations } from "../core/associations";
 import { chartRows } from "../core/chart";
-import { FilePlus, FileDown, FileText, FileImage, FileUp, Home, User,
+import { FilePlus, FileDown, FileText, FileImage, FileUp, Home, Lock, Network, Pencil, User,
          Loader2, BookMarked, History, Trash2, ListChecks, Redo2, Search, SlidersHorizontal, ShieldAlert, ShieldCheck, Sun, X, Moon, TreeDeciduous, Undo2, Users, MoreHorizontal } from "lucide-react";
 import { type ChartKind } from "../core/format";
 import { version } from "../../package.json";
@@ -32,6 +32,7 @@ import { applyTheme, chosenTheme, saveTheme, systemTheme, type Theme } from "./t
 import { SourcesPanel } from "./SourcesPanel";
 import { buildPoster, posterSvg } from "../core/poster";
 import { buildDescendantsPoster } from "../core/posterDescendants";
+import { MobileTree } from "./MobileTree";
 import { PersonDetail } from "./PersonDetail";
 import { EditWindow } from "./PersonEditWindow";
 import { PersonRail } from "./PersonRail";
@@ -132,8 +133,11 @@ export function App() {
     return () => mq.removeEventListener("change", on);
   }, []);
   const [chosenTool, setTool] = useState<"people" | "check" | "sources" | "settings" | "changes" | null>(() => readStore().listOpen === true ? "people" : null);
-  // on a phone the three tabs at the bottom say which one screen is shown: people (search), person (detail), more (file, app)
-  const [mtab, setMtab] = useState<"people" | "person" | "more">("person");
+  // on a phone the four tabs at the bottom say which screen is shown: tree (mini-tree), person (detail), people (search), more (file, app)
+  const [mtab, setMtab] = useState<"tree" | "person" | "people" | "more">("tree");
+  // on a phone, browsing starts in read-only mode so taps never open the keyboard by mistake
+  const [mobileReadOnly, setMobileReadOnly] = useState(true);
+  const readOnly = narrow && mobileReadOnly;
   const tool = narrow ? "people" : chosenTool;
   const listOpen = tool === "people", showCheck = tool === "check", showSources = tool === "sources", showSettings = tool === "settings", showChanges = tool === "changes";
   const showList = (on: boolean) => { setTool(on ? "people" : null); updateStore({ listOpen: on }); };
@@ -333,6 +337,7 @@ export function App() {
     if (!keepEdits()) return;
     void clearLog();
     loadBytes(new TextEncoder().encode(newTreeText()).buffer as ArrayBuffer, NEW_TREE_FILE);
+    setMobileReadOnly(false);
     setWindowId("@I1@");
   };
 
@@ -479,6 +484,15 @@ export function App() {
   }, [marks, markKey, data]);
   const favourites = useMemo(() => new Set(marks.fav), [marks]);
   const homeId = marks.home && data?.people[marks.home] ? marks.home : null;
+  const recentIds = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (let i = trail.ids.length - 1; i >= 0; i--) {
+      const pid = trail.ids[i];
+      if (!seen.has(pid)) { seen.add(pid); out.push(pid); }
+    }
+    return out;
+  }, [trail]);
 
   const select = (id: string, track = true) => {
     setSelectedId(id);
@@ -544,18 +558,13 @@ export function App() {
             <strong>{loadedName === null ? t("sampleName") : loadedName}</strong>
             <span className="count"><Users className="icon" aria-hidden="true" />{Object.keys(data.people).length}</span>
           </FileDrop>}
-          {data && narrow && <button type="button" className={`home-chip${homeId ? "" : " empty"}`} disabled={!selectedId}
-                           onClick={() => { if (selectedId) setMarks((m) => changeHome(m, selectedId)); }}
-                           title={t("homeSet")} aria-label={t("homeSet")}>
-            <User className="icon" aria-hidden="true" />
-            <strong>{homeId ? data.people[homeId].name || "?" : t("homeSet")}</strong>
+          {data && narrow && <button type="button" className="mobile-file" onClick={() => setMtab("more")}
+            title={t("loaded", { count: Object.keys(data.people).length })}>
+            <span>{loadedName === null ? t("sampleName") : loadedName}</span>
           </button>}
-          {data && narrow && homeId && <button type="button" className="icon-btn" onClick={() => makeRoot(homeId)}
-                  title={t("returnHome", { name: data.people[homeId].name || "?" })} aria-label={t("returnHome", { name: data.people[homeId].name || "?" })}>
-            <Home className="icon" aria-hidden="true" /></button>}
           {data && statusText && <span className={status?.err ? "status err" : "status"} role="status">{statusText}</span>}
           <div className="head-tools">
-            {data && <div className="tools" role="toolbar">
+            {data && <div className={`tools${canUndo(edits) || canRedo(edits) ? " has-hist" : ""}`} role="toolbar">
               <button type="button" className="icon-btn" disabled={!canUndo(edits)} onClick={() => undoRedo(-1)}
                       title={t("undo")} aria-label={t("undo")}><Undo2 className="icon" aria-hidden="true" /></button>
               <button type="button" className="icon-btn" disabled={!canRedo(edits)} onClick={() => undoRedo(1)}
@@ -574,6 +583,15 @@ export function App() {
                 <FileImage className="icon" aria-hidden="true" />
                 SVG</button>
             </div>}
+            {data && narrow && !windowId && !sourceWin && (
+              <button type="button" className={`mode-btn${mobileReadOnly ? "" : " on"}`}
+                aria-pressed={!mobileReadOnly}
+                title={t(mobileReadOnly ? "modeReadTip" : "modeEditTip")}
+                onClick={() => setMobileReadOnly((v) => !v)}>
+                {mobileReadOnly ? <Lock className="icon-sm" aria-hidden="true" /> : <Pencil className="icon-sm" aria-hidden="true" />}
+                <span>{t(mobileReadOnly ? "modeRead" : "modeEdit")}</span>
+              </button>
+            )}
             <div className="tools">
               <button type="button" className="icon-btn" onClick={toggleTheme}
                       title={t(theme === "dark" ? "themeLight" : "themeDark")}
@@ -611,7 +629,7 @@ export function App() {
             </div>
           </div>
         </div>}
-        {data && chosen && <div className={`viewer${selectedId || showCheck ? " has-detail" : " no-detail"}`} data-mtab={narrow ? (!selectedId && mtab === "person" ? "people" : mtab) : undefined}>
+        {data && chosen && <div className={`viewer${selectedId || showCheck ? " has-detail" : " no-detail"}`} data-mtab={narrow ? (!selectedId && (mtab === "person" || mtab === "tree") ? "people" : mtab) : undefined}>
             {/* one sidebar: a narrow bar of tools and, next to it, the panel of the active tool (second click closes it) */}
             <div className="side">
               <nav className="toolbar" aria-label={t("showList")}>
@@ -646,9 +664,16 @@ export function App() {
               </aside>}
               {listOpen && <aside className="rail-wrap" aria-label={t("thName")}>
                 <PersonRail ref={finderRef} people={data.people} lang={lang} selectedId={selectedId} scrollKey={scrollKey}
-                            favourites={favourites} onStar={star} query={query} onQuery={setQuery} onSelect={pickListed} onAdd={newPerson} t={t} />
+                            favourites={favourites} recentIds={recentIds} homeId={homeId} readOnly={readOnly}
+                            onStar={star} query={query} onQuery={setQuery} onSelect={pickListed} onAdd={newPerson} t={t} />
               </aside>}
             </div>
+            {narrow && mtab === "tree" && selectedId && (
+              <MobileTree data={data} id={selectedId} homeId={homeId} lang={lang}
+                          onFocus={pick} onDetail={() => setMtab("person")}
+                          onBack={canStep(-1) ? () => stepBy(-1) : undefined}
+                          onForward={canStep(1) ? () => stepBy(1) : undefined} t={t} />
+            )}
             {narrow && mtab === "more" && <div className="more-page">
               <h3>{t("moreFile")}</h3>
               <div className="grp">
@@ -659,7 +684,7 @@ export function App() {
               </div>
               <h3>{t("moreApp")}</h3>
               <div className="grp">
-                {homeId && <button type="button" className="row" onClick={() => { makeRoot(homeId); setMtab("person"); }}><Home className="icon" aria-hidden="true" />
+                {homeId && <button type="button" className="row" onClick={() => { makeRoot(homeId); setMtab("tree"); }}><Home className="icon" aria-hidden="true" />
                   <span>{t("returnHome", { name: data.people[homeId].name || "?" })}</span></button>}
                 <button type="button" className="row" disabled={!selectedId} onClick={() => { if (selectedId) setMarks((m) => changeHome(m, selectedId)); }}>
                   <User className="icon" aria-hidden="true" /><span>{t("homeSet")}</span></button>
@@ -711,14 +736,14 @@ export function App() {
             {selectedId && <PersonDetail key={selectedId} data={data} id={selectedId} homeId={homeId}
                                       record={recordOf.get(selectedId)} lookup={(x) => recordOf.get(x)} inbound={inbound.get(selectedId) || []} lang={lang} labels={form.labels}
                                       onFocus={pick} onChange={commit} suggest={suggest}
-                                      onEdit={() => setWindowId(selectedId)} onSource={showSource}
+                                      onEdit={() => setWindowId(selectedId)} onSource={showSource} readOnly={readOnly}
                                       onBack={narrow && canStep(-1) ? () => stepBy(-1) : undefined} onForward={narrow && canStep(1) ? () => stepBy(1) : undefined} t={t} />}
             </>}
         </div>}
       </section>
       {data && chosen && narrow && !windowId && !sourceWin && <nav className="tabbar" aria-label={t("tabMore")}>
-        {([["people", Search, "tabPeople"], ["person", User, "tabPerson"], ["more", MoreHorizontal, "tabMore"]] as const).map(([k, Icon, label]) => {
-          const on = (!selectedId && mtab === "person" ? "people" : mtab) === k;
+        {([["tree", Network, "tabTree"], ["person", User, "tabPerson"], ["people", Search, "tabPeople"], ["more", MoreHorizontal, "tabMore"]] as const).map(([k, Icon, label]) => {
+          const on = (!selectedId && (mtab === "person" || mtab === "tree") ? "people" : mtab) === k;
           return <button key={k} type="button" className={on ? "on" : undefined} aria-current={on ? "page" : undefined}
                          onClick={() => setMtab(k)}><Icon className="icon" aria-hidden="true" /><span>{t(label)}</span></button>;
         })}

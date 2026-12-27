@@ -263,4 +263,26 @@ describe("children in the Marriages and children card", () => {
   test("the marks follow the abbreviations setting", () => {
     expect(render("1 DEAT\n2 DATE 1925\n", "abbr")).toContain('<span>b. 1920</span><span class="muted"> d. 1925</span>');
   });
+
+  test("readOnly disables inline editing and hides the edit button", () => {
+    const records = parseGedcom(GED);
+    const data = readRecords(records);
+    const rec = records.find((r) => r.xref === "@I1@");
+    const editableHtml = renderToStaticMarkup(createElement(PersonDetail, {
+      data, id: "@I1@", record: rec, lookup: (x: string) => records.find((r) => r.xref === x), inbound: [],
+      homeId: null, lang: "en", labels: "symbols", onFocus: () => {}, onChange: () => {},
+      suggest: suggestions(records), onEdit: () => {}, onSource: () => {},
+      t: (key: StringKey) => STRINGS.en[key] ?? key,
+    }));
+    const readOnlyHtml = renderToStaticMarkup(createElement(PersonDetail, {
+      data, id: "@I1@", record: rec, lookup: (x: string) => records.find((r) => r.xref === x), inbound: [],
+      homeId: null, lang: "en", labels: "symbols", onFocus: () => {}, onChange: () => {},
+      suggest: suggestions(records), onEdit: () => {}, onSource: () => {}, readOnly: true,
+      t: (key: StringKey) => STRINGS.en[key] ?? key,
+    }));
+    expect(editableHtml).toContain('class="inline-value"');
+    expect(editableHtml).toContain('aria-label="Edit"');
+    expect(readOnlyHtml).not.toContain('class="inline-value"');
+    expect(readOnlyHtml).not.toContain('aria-label="Edit"');
+  });
 });

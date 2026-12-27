@@ -31,12 +31,8 @@ The code follows these rules since 1.20.0 (the top bar is part of the frame sinc
 - **Detail** (right): the selected person, read-only timeline now, editing later. Hidden by a wide panel. The **edit window** (section 7) lies over the tree and the detail without closing them.
 - The frame (top bar included) has **one fixed height** (the window minus a small margin and the footer). Panels never change it; their content
   scrolls inside. Columns are divided by 1px `--border` lines, not by cards or shadows.
-- **Narrow screens** (up to 900px, phones and small tablets): only the list of people and the detail of one person, one at a time. The chart, the tool bar
-  and the tool panels are not shown; the edit window fills the width; the poster (SVG) button is hidden.
-  **Tab bar** (`.tabbar`, 62px, fixed at the bottom, three equal tabs with a 24px icon and a 12px label: People, Person, More; the active one is `--accent`):
-  People is the list with the search (it keeps the query and the position), Person is the detail of the selected person (picking a row jumps here),
-  More holds the rest as inset groups (`.more-page`): open another file, download the GEDCOM, PDF, home person, dark mode, language. The top bar keeps only the
-  logo and undo/redo. The back/forward arrows in the detail heading step through history; the tabs say where you are. The tab bar is hidden while the edit window is open, and its footer is one row: Delete and Merge as icons only (the `lbl` text is hidden), no Cancel button (the X in the heading does the same), Save on the right.
+- **Narrow screens** (up to 900px, phones and small tablets): one screen at a time across four bottom tabs (`.tabbar`, 62px, fixed at the bottom, 24px icon and 12px label; the active one is `--accent`): **Tree** (a 3-generation card mini-tree, `MobileTree.tsx`: parents above, focus person with counts and spouses in the middle, tap-to-focus children with grandchild counts below), **Person** (detail of the selected person), **People** (searchable list with All / Favourites / Recent / Home filter chips, also available on desktop), and **More** (`.more-page`: open another file, download GEDCOM, PDF, home person, dark mode, language).
+  Browsing on narrow screens starts in **read-only mode** (`mobileReadOnly`, toggled by the `.mode-btn` Read / Edit button in the top bar) so taps in the detail do not trigger inline editing or the on-screen keyboard by mistake; the edit pencil and `+` Add person buttons appear once Edit mode is unlocked. The top bar shows the logo, a compact `.mobile-file` chip, the Read / Edit toggle, and Undo / Redo only while there is edit history. The tab bar is hidden while the edit window is open, and its footer is one row: Delete and Merge as icons only (the `lbl` text is hidden), no Cancel button (the X in the heading does the same), Save on the right.
 
 ## 2. Tokens
 

@@ -643,7 +643,7 @@ section.check { margin: 0 0 14px; }
 /* the heading: the icons sit on the first line of the name (one line = centred in the head, a long name grows downwards);
    the name is plain inline text so a wrapped name keeps the sex symbol right after its last word and the dashed
    underline runs under every line */
-.detail-name { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.detail-name { display: flex; align-items: flex-start; gap: 4px; min-width: 0; flex: 1; }
 .detail-name h3 { min-width: 0; display: block; line-height: var(--name-lh); padding: var(--name-pad) 0; }
 .detail-name h3 .icon { vertical-align: -3px; margin-left: 0; }
 .detail-title { overflow-wrap: anywhere; }
@@ -862,13 +862,24 @@ section.check { margin: 0 0 14px; }
 .edit-body .editor .new-child .pair > label[data-cap] { border-top: 1px solid var(--border); }
 .edit-body .editor .new-child > :first-child { border-top: 0; }
 .edit-body .editor .new-child .kid-actions { padding: 8px 10px; border-top: 1px solid var(--border); }
-/* narrow screens (phone, small tablet): the list of people and the detail of one person, one at a time; the chart, the tool
-   bar and the tool panels are not shown. Last in the file so that it wins over the desktop rules above. */
+.icon-sm { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+/* quick filter chips under the search box in the People list (desktop and mobile) */
+.rail-filters { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px var(--pad); border-bottom: 1px solid var(--border);
+                overflow-x: auto; scrollbar-width: none; background: var(--panel); }
+.rail-filters::-webkit-scrollbar { display: none; }
+.rail-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: var(--ctl-h-sm); padding: 0 9px;
+             border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); color: var(--muted);
+             font-size: 12px; font-weight: 400; white-space: nowrap; }
+.rail-chip:hover, .rail-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.rail-chip .chip-star { color: var(--star); fill: var(--star); }
+.rail-chip .chip-n { font-variant-numeric: tabular-nums; font-weight: 600; }
+/* narrow screens (phone, small tablet): four tabs (Tree, Person, People, More); clean top bar with file chip and Read/Edit toggle.
+   Last in the file so that it wins over the desktop rules above. */
 @media (max-width: 900px) {
   main.loaded { padding: 0; }
   .panel.chart { height: 100dvh; height: 100svh; min-height: 0; border-radius: 0; border-left: 0; border-right: 0; }
   .viewer, .viewer.no-detail, .viewer.has-detail { grid-template-columns: minmax(0, 1fr); }
-  .viewer > .side, .viewer > .detail, .viewer > .check-wide { grid-column: 1; }
+  .viewer > .side, .viewer > .detail, .viewer > .check-wide, .viewer > .mtree { grid-column: 1; }
   .edit-layer { grid-column: 1; }
   .toolbar, .mid, .head-tools .save-btn.poster { display: none; }
   .side { border-right: 0; }
@@ -878,17 +889,24 @@ section.check { margin: 0 0 14px; }
   .frame-bar .file-chip, .frame-bar .status { display: none; }
   .frame-bar { gap: 8px; }
   .frame-bar h1 { font-size: 24px; }
+  .mobile-file { min-width: 0; max-width: 140px; min-height: var(--ctl-h-sm); padding: 0 8px; border: 1px solid var(--border);
+                 border-radius: var(--radius-pill); background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 400; }
+  .mobile-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mode-btn { flex: none; min-height: var(--ctl-h-sm); padding: 0 9px; gap: 5px; border: 1px solid var(--border);
+              border-radius: var(--radius-pill); background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600; }
+  .mode-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .tools .save-btn { padding: 5px; gap: 0; font-size: 0; }
   .tools .save-btn .badge { font-size: 12px; }
   footer { display: none; }
-  /* three tabs at the bottom say which screen is shown; the top bar keeps only the logo and undo/redo, the rest lives in More */
+  /* four tabs at the bottom say which screen is shown; the top bar keeps the logo, file chip, Read/Edit mode and active Undo/Redo */
   /* svh = the viewport with the browser's toolbars shown (iOS Safari's floating bar): the content and the tab bar always end above them */
   main.loaded .panel.chart { height: calc(100dvh - var(--tabbar-h)); height: calc(100svh - var(--tabbar-h)); }
   main.loaded .panel.chart.no-tabs { height: 100dvh; height: 100svh; }
+  main.loaded .frame-bar .tools[role="toolbar"]:not(.has-hist),
   main.loaded .frame-bar .tools[role="toolbar"] > :nth-child(n+3), main.loaded .frame-bar .head-tools > .tools:not([role]),
   main.loaded .frame-bar .head-tools > .lang, main.loaded .frame-bar .home-chip, main.loaded .frame-bar > .icon-btn { display: none; }
-  .viewer[data-mtab="people"] > .detail, .viewer[data-mtab="more"] > .detail { display: none; }
-  .viewer[data-mtab="person"] > .side, .viewer[data-mtab="more"] > .side { display: none; }
+  .viewer[data-mtab="tree"] > .detail, .viewer[data-mtab="people"] > .detail, .viewer[data-mtab="more"] > .detail { display: none; }
+  .viewer[data-mtab="tree"] > .side, .viewer[data-mtab="person"] > .side, .viewer[data-mtab="more"] > .side { display: none; }
   .viewer.viewer[data-mtab="people"] > .side { display: flex; }
   .tabbar { position: fixed; left: 0; right: 0; top: calc(100dvh - var(--tabbar-h)); top: calc(100svh - var(--tabbar-h)); z-index: 20; display: flex; height: var(--tabbar-h);
             padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--border); }
@@ -896,6 +914,64 @@ section.check { margin: 0 0 14px; }
                    border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 12px; height: auto; padding: 0; }
   .tabbar button.on { color: var(--accent); font-weight: 600; }
   .tabbar .icon { width: var(--icon-lg, 24px); height: var(--icon-lg, 24px); }
+  /* 3-generation card mini-tree on narrow screens */
+  .mtree { display: flex; flex-direction: column; min-height: 0; background: var(--panel); animation: fade-in var(--motion) ease-out; }
+  .mtree-head { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--head-h); padding: 0 var(--pad);
+                border-bottom: 1px solid var(--border); }
+  .mtree-head h2 { font-family: "Spectral", Georgia, serif; font-size: 19px; font-weight: 600; margin: 0; }
+  .mtree-home { margin-left: auto; min-height: var(--ctl-h-sm); padding: 0 9px; gap: 5px; border: 1px solid var(--border);
+                border-radius: var(--radius-pill); background: var(--bg); color: var(--text); font-size: 12px; font-weight: 600; }
+  .mtree-home:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .mtree-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px var(--pad) 16px; display: flex; flex-direction: column; }
+  .mtree-level { display: flex; flex-direction: column; gap: 6px; }
+  .mtree-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .mtree-parents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mtree-parents.single { grid-template-columns: minmax(0, 1fr); }
+  .mtree-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 48px;
+                padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: var(--radius-lg);
+                background: var(--bg); color: var(--text); text-align: left; width: 100%; }
+  .mtree-parent { justify-content: flex-start; }
+  .mtree-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mtree-card.sex-M { border-left-color: var(--sex-M); }
+  .mtree-card.sex-F { border-left-color: var(--sex-F); }
+  .mtree-card-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 4px; }
+  .mtree-role { font-size: 12px; color: var(--muted); }
+  .mtree-up { color: var(--muted); }
+  .mtree-name { font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .mtree-name.ancestor { font-weight: 700; color: var(--accent); }
+  .mtree-years { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mtree-years strong { color: var(--text); font-weight: 600; }
+  .mtree-conn { width: 2px; height: 14px; background: var(--border); margin: 4px auto; flex: none; }
+  .mtree-focus { padding: 12px; border: 1px solid var(--accent); border-left: 3px solid var(--accent); border-radius: var(--radius-lg);
+                 background: var(--accent-soft); display: flex; flex-direction: column; gap: 8px; }
+  .mtree-focus.sex-M { border-left-color: var(--sex-M); }
+  .mtree-focus.sex-F { border-left-color: var(--sex-F); }
+  .mtree-focus-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .mtree-focus-title { min-width: 0; }
+  .mtree-focus-title .detail-rel { background: var(--panel); margin: 0 0 4px; }
+  .mtree-focus-title h3 { font-family: "Spectral", Georgia, serif; font-size: 19px; font-weight: 600; margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
+  .mtree-detail-btn { flex: none; min-height: var(--ctl-h-sm); padding: 0 10px; gap: 3px; font-size: 12px; }
+  .mtree-stats { display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
+  .mtree-stat { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-pill);
+                background: var(--panel); color: var(--muted); font-size: 12px; }
+  .mtree-stat strong { color: var(--text); font-weight: 600; }
+  .mtree-stat .sex-M { color: var(--sex-M); }
+  .mtree-stat .sex-F { color: var(--sex-F); }
+  .mtree-spouses { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--border); }
+  .mtree-spouse-row { display: flex; align-items: center; gap: 6px; font-size: 13px; min-width: 0; }
+  .mtree-spouse-row .fam-marr-icon { color: var(--c-marr); }
+  .mtree-marr-year { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+  button.link.mtree-spouse-link { color: var(--text); font-weight: 600; text-decoration: none; text-align: left; }
+  button.link.mtree-spouse-link:hover { text-decoration: underline; }
+  .mtree-children-groups { display: flex; flex-direction: column; gap: 10px; }
+  .mtree-child-group { display: flex; flex-direction: column; gap: 6px; }
+  .mtree-subhead { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .mtree-children { display: flex; flex-direction: column; gap: 6px; }
+  .mtree-child { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+  .mtree-child-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .mtree-child-next { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .mtree-grand { padding: 2px 7px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--panel); color: var(--text); font-weight: 600; }
+  .mtree-empty { padding: 10px 12px; border: 1px dashed var(--border); border-radius: var(--radius-lg); color: var(--muted); font-size: 12px; text-align: center; }
   /* the footer of the edit window is one row: delete and merge as icons, the X in the heading cancels, Save on the right */
   .edit-foot.stacked .foot-cancel, .edit-foot .lbl { display: none; }
   .edit-foot.stacked > .primary { margin-left: auto; }
