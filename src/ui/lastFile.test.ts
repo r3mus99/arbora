@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, test } from "vitest";
-import { clearLog, fingerprint, forgetFile, recallFile, recallLog, rememberFile, saveLog } from "./lastFile";
+import { clearLog, consumeSharedFile, fingerprint, forgetFile, recallFile, recallLog, rememberFile, saveLog } from "./lastFile";
 
 const bytes = (s: string) => new TextEncoder().encode(s).buffer as ArrayBuffer;
 const text = (b: ArrayBuffer) => new TextDecoder().decode(b);
@@ -47,6 +47,32 @@ describe("last opened file", () => {
       expect(await recallFile()).toBeNull();
       await expect(forgetFile()).resolves.toBeUndefined();
     } finally { globalThis.indexedDB = saved; }
+  });
+});
+
+describe("shared file handoff", () => {
+  test("reads and clears a file written by the Share Target service worker", async () => {
+    expect(await consumeSharedFile()).toBeNull();
+    // write directly to IndexedDB the same way public/sw.js does
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open("arbora", 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files");
+      };
+      req.addEventListener("error", () => reject(req.error));
+      req.addEventListener("success", () => {
+        const db = req.result;
+        const tx = db.transaction("files", "readwrite");
+        tx.objectStore("files").put({ name: "drive.ged", bytes: bytes("0 HEAD\n0 TRLR\n") }, "shared");
+        tx.addEventListener("complete", () => { db.close(); resolve(); });
+        tx.addEventListener("error", () => { db.close(); reject(tx.error); });
+      });
+    });
+    const shared = await consumeSharedFile();
+    expect(shared?.name).toBe("drive.ged");
+    expect(text(shared!.bytes)).toBe("0 HEAD\n0 TRLR\n");
+    // consumed once: a second read returns null
+    expect(await consumeSharedFile()).toBeNull();
   });
 });
 

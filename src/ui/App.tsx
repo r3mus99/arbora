@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { inboundAssociations } from "../core/associations";
 import { chartRows } from "../core/chart";
-import { FilePlus, FileDown, FileText, FileImage, FileUp, Home, Lock, Network, Pencil, User,
+import { Download, FilePlus, FileDown, FileText, FileImage, FileUp, Home, Lock, Network, Pencil, User,
          Loader2, BookMarked, History, Trash2, ListChecks, Redo2, Search, SlidersHorizontal, ShieldAlert, ShieldCheck, Sun, X, Moon, TreeDeciduous, Undo2, Users, MoreHorizontal } from "lucide-react";
 import { type ChartKind } from "../core/format";
 import { version } from "../../package.json";
@@ -37,7 +37,8 @@ import { PersonDetail } from "./PersonDetail";
 import { EditWindow } from "./PersonEditWindow";
 import { PersonRail } from "./PersonRail";
 import { SettingsPanel } from "./SettingsPanel";
-import { clearLog, fingerprint, forgetFile, recallFile, recallLog, rememberFile, saveLog, type EditLog } from "./lastFile";
+import { clearLog, consumeSharedFile, fingerprint, forgetFile, recallFile, recallLog, rememberFile, saveLog, type EditLog } from "./lastFile";
+import { clearSharedParam, isSharedLaunch, useInstallPrompt, watchLaunchQueue } from "./pwa";
 import { readStore, updateStore } from "./store";
 import { TreeView } from "./TreeView";
 
@@ -296,16 +297,28 @@ export function App() {
   const openFile = (f: File | undefined) => {
     if (f && keepEdits()) f.arrayBuffer().then((b) => loadBytes(b, f.name));
   };
+  const { canInstall, install } = useInstallPrompt();
+  const handleLaunchedFile = useEffectEvent((f: File) => openFile(f));
+  useEffect(() => { watchLaunchQueue(handleLaunchedFile); }, []);
 
-  // the last opened file opens again when the page starts
+  // on startup: open a .ged file received via Web Share Target first, otherwise reopen the last remembered file
   useEffect(() => {
     let live = true;
-    void recallFile().then(async (f) => {
+    if (isSharedLaunch()) clearSharedParam();
+    void (async () => {
+      const shared = await consumeSharedFile();
+      if (!live) return;
+      if (shared) {
+        loadBytes(shared.bytes, shared.name, true, null);
+        setRestoring(false);
+        return;
+      }
+      const f = await recallFile();
       const log = f ? await recallLog(f) : null;
       if (!live) return;
       if (f) { setLast({ name: f.name }); loadBytes(f.bytes, f.name, false, log); }
       setRestoring(false);
-    });
+    })();
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -626,6 +639,7 @@ export function App() {
             <div className="actions">
               <button type="button" onClick={startTree}><FilePlus className="icon" aria-hidden="true" />{t("newTree")}</button>
               <button type="button" onClick={loadSample}>{t("sample")}</button>
+              {canInstall && <button type="button" onClick={() => void install()}><Download className="icon" aria-hidden="true" />{t("installApp")}</button>}
             </div>
           </div>
         </div>}
@@ -684,6 +698,8 @@ export function App() {
               </div>
               <h3>{t("moreApp")}</h3>
               <div className="grp">
+                {canInstall && <button type="button" className="row" onClick={() => void install()}><Download className="icon" aria-hidden="true" />
+                  <span>{t("installApp")}</span></button>}
                 {homeId && <button type="button" className="row" onClick={() => { makeRoot(homeId); setMtab("tree"); }}><Home className="icon" aria-hidden="true" />
                   <span>{t("returnHome", { name: data.people[homeId].name || "?" })}</span></button>}
                 <button type="button" className="row" disabled={!selectedId} onClick={() => { if (selectedId) setMarks((m) => changeHome(m, selectedId)); }}>
