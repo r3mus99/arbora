@@ -48,6 +48,8 @@ interface Props {
   /** back / forward arrows in the heading, given only on a narrow screen (else they are above the chart); undefined when there is none */
   onBack?: () => void;
   onForward?: () => void;
+  /** when true (mobile read-only mode), disables inline editing and hides the Edit pencil button */
+  readOnly?: boolean;
   /** back to the list of people, shown only on a narrow screen */
   t: (key: StringKey) => string;
 }
@@ -67,7 +69,7 @@ const ICONS: Record<TimelineKind, LucideIcon> = {
 const besideDate = (e: TimelineItem) => e.kind === "residence" && !!e.detail;
 
 /** Facts and close family of one person, with their life as a timeline; relatives are links. */
-export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, labels, onFocus, onChange, suggest, onEdit, onSource, onBack, onForward, t }: Props) {
+export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, labels, onFocus, onChange, suggest, onEdit, onSource, onBack, onForward, readOnly, t }: Props) {
   const [siblingsOpen, setSiblingsOpen] = useState(false);
   const parentsRef = useRef<HTMLElement>(null);
   const familyRef = useRef<HTMLElement>(null);
@@ -105,7 +107,7 @@ export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, 
     const next = applyPerson(record, f, { ...f, ...patch });
     if (next !== record) onChange([next]);
   };
-  const live = !!record;
+  const live = !!record && !readOnly;
   /** a changed date or place of a timeline event, written to the record that holds the event */
   const changeEvent = (e: TimelineItem, patch: Partial<EventFields>) => {
     const before = { date: e.date, place: e.place };
@@ -283,10 +285,10 @@ export function PersonDetail({ data, id, record, lookup, inbound, homeId, lang, 
             : <>{p.name || "?"}</>}</span>
         </h3>
         </div>
-        <div className="tools">
+        {!readOnly && <div className="tools">
           <button type="button" className="icon-btn" onClick={onEdit} title={t("edit")} aria-label={t("edit")}>
             <Pencil className="icon" aria-hidden="true" /></button>
-        </div>
+        </div>}
       </div>
       {live && <SuggestLists suggest={suggest} lang={lang} />}
       {(years(p) || lifeAge) && <p className="life">
